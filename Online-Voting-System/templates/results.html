@@ -1,0 +1,31 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<canvas id="resultsChart" width="400" height="200" 
+        data-labels='{{ labels| tojson }}' 
+        data-votes='{{ votes| tojson }}'></canvas>
+<script>
+    const canvas = document.getElementById('resultsChart');
+    const labelsData = JSON.parse(canvas.dataset.labels);
+    const votesData = JSON.parse(canvas.dataset.votes);
+    
+    const ctx = canvas.getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labelsData,
+            datasets: [{
+                label: 'Votes',
+                data: votesData,
+                backgroundColor: 'rgba(75, 192, 192, 0.5)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: { 
+            scales: { 
+                y: { 
+                    beginAtZero: true 
+                } 
+            } 
+        }
+    });
+</script>

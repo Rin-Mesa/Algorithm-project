@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Vote - Online Voting System{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h1>Cast Your Vote</h1>
+    <p class="form-subtitle">Select your preferred candidate below</p>
+    
+    <form method="POST" class="voting-form">
+        <div class="candidates-list">
+            {% for c in candidates %}
+            <div class="candidate-option">
+                <input type="radio" id="candidate_{{ c['id'] }}" name="candidate" value="{{ c['id'] }}" required>
+                <label for="candidate_{{ c['id'] }}" class="candidate-label-profile">
+                    <div class="vote-candidate-profile">
+                        <img src="{% if c['photo_url'] %}{{ url_for('static', filename='uploads/' + c['photo_url']) }}{% else %}https://via.placeholder.com/60/CCCCCC/666666?text={{ c['name'][0] }}{% endif %}" 
+                             alt="{{ c['name'] }}" class="vote-candidate-photo">
+                        <div class="vote-candidate-info">
+                            <h4 class="vote-candidate-name">{{ c['name'] }}</h4>
+                            <span class="vote-candidate-party">{{ c['party'] if c['party'] else 'Independent' }}</span>
+                            <p class="vote-candidate-desc">{{ c['description'] if c['description'] else 'No description available.' }}</p>
+                        </div>
+                        <span class="candidate-check">✓</span>
+                    </div>
+                </label>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-block">Submit Your Vote</button>
+    </form>
+    
+    <div class="info-box">
+        ⚠️ <strong>Important:</strong> You can only vote once. Choose carefully!
+    </div>
+</div>
+{% endblock %}

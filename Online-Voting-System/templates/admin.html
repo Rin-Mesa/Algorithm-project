@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - Online Voting System{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>🔐 Admin Panel</h1>
+    <p class="form-subtitle">System Overview and Statistics</p>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">📊</div>
+            <div class="stat-value">{{ candidates|length }}</div>
+            <div class="stat-label">Candidates</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value">{{ total_votes }}</div>
+            <div class="stat-label">Total Votes</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-value">{{ total_users }}</div>
+            <div class="stat-label">Registered Users</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📈</div>
+            <div class="stat-value">
+                {% if total_users > 0 %}
+                    {{ "%.1f"|format((total_votes / total_users) * 100) }}%
+                {% else %}
+                    0%
+                {% endif %}
+            </div>
+            <div class="stat-label">Turnout</div>
+        </div>
+    </div>
+    
+    <div class="admin-section">
+        <h2>➕ Add New Candidate</h2>
+        <form method="POST" action="{{ url_for('add_candidate') }}" class="candidate-profile-form" enctype="multipart/form-data">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Candidate Name *</label>
+                    <input type="text" name="candidate_name" placeholder="Full name" required minlength="2" maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label>Party/Affiliation</label>
+                    <input type="text" name="party" placeholder="e.g., Progressive Party" maxlength="100">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" placeholder="Candidate bio and platform..." rows="3" maxlength="500"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Candidate Photo</label>
+                <input type="file" name="photo" accept="image/png,image/jpeg,image/jpg,image/gif,image/webp" class="file-input">
+                <small>Optional: Upload candidate photo (PNG, JPG, GIF, WEBP - Max 5MB)</small>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Add Candidate</button>
+        </form>
+    </div>
+    
+    <div class="admin-section">
+        <h2>Candidate Management</h2>
+        {% for c in candidates %}
+        <div class="candidate-card" id="candidate-{{ c['id'] }}">
+            <div class="candidate-card-header">
+                <div class="candidate-info-row">
+                    <img src="{% if c['photo_url'] %}{{ url_for('static', filename='uploads/' + c['photo_url']) }}{% else %}https://via.placeholder.com/80/CCCCCC/666666?text={{ c['name'][0] }}{% endif %}" alt="{{ c['name'] }}" class="candidate-photo">
+                    <div class="candidate-details">
+                        <h3>{{ c['name'] }}</h3>
+                        <span class="candidate-party">{{ c['party'] if c['party'] else 'Independent' }}</span>
+                        <p class="candidate-bio">{{ c['description'] if c['description'] else 'No description provided.' }}</p>
+                    </div>
+                    <div class="candidate-stats">
+                        <div class="stat-box">
+                            <div class="stat-number">{{ c['votes'] }}</div>
+                            <div class="stat-text">Votes</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">
+                                {% if total_votes > 0 %}
+                                    {{ "%.1f"|format((c['votes'] / total_votes) * 100) }}%
+                                {% else %}
+                                    0%
+                                {% endif %}
+                            </div>
+                            <div class="stat-text">Share</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="candidate-card-actions">
+                <button class="btn-edit" data-candidate-id="{{ c['id'] }}">✏️ Edit</button>
+                <form method="POST" action="{{ url_for('delete_candidate', candidate_id=c['id']) }}" style="display: inline;" class="delete-form">
+                    <button type="submit" class="btn-delete">🗑️ Delete</button>
+                </form>
+            </div>
+            
+            <!-- Edit Form (Hidden by default) -->
+            <div class="edit-form" id="edit-form-{{ c['id'] }}" style="display: none;">
+                <form method="POST" action="{{ url_for('edit_candidate', candidate_id=c['id']) }}" enctype="multipart/form-data">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Candidate Name *</label>
+                            <input type="text" name="candidate_name" value="{{ c['name'] }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Party/Affiliation</label>
+                            <input type="text" name="party" value="{{ c['party'] if c['party'] else '' }}">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea name="description" rows="3">{{ c['description'] if c['description'] else '' }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Candidate Photo</label>
+                        {% if c['photo_url'] %}
+                            <div class="current-photo">
+                                <img src="{{ url_for('static', filename='uploads/' + c['photo_url']) }}" alt="Current photo" style="max-width: 100px; border-radius: 8px; margin-bottom: 0.5rem;">
+                                <p style="color: #666; font-size: 0.85rem;">Current photo</p>
+                            </div>
+                        {% endif %}
+                        <input type="file" name="photo" accept="image/png,image/jpeg,image/jpg,image/gif,image/webp" class="file-input">
+                        <small>Upload new photo to replace current (PNG, JPG, GIF, WEBP - Max 5MB)</small>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <button type="button" class="btn btn-secondary cancel-edit" data-candidate-id="{{ c['id'] }}">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div class="admin-section">
+        <h2>👥 User Voting Status</h2>
+        <p class="section-subtitle">Monitor which users have cast their votes</p>
+        <div class="users-table-container">
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Phone Number</th>
+                        <th>Role</th>
+                        <th>Voting Status</th>
+                        <th>Voted For</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in all_users %}
+                    <tr class="{% if user['voted'] == 1 %}voted-row{% else %}not-voted-row{% endif %}">
+                        <td>#{{ user['id'] }}</td>
+                        <td><strong>{{ user['full_name'] if user['full_name'] else 'N/A' }}</strong></td>
+                        <td>{{ user['email'] if user['email'] else 'N/A' }}</td>
+                        <td>{{ user['phone_number'] if user['phone_number'] else 'N/A' }}</td>
+                        <td>
+                            {% if user['is_admin'] == 1 %}
+                                <span class="role-badge admin-badge">Admin</span>
+                            {% else %}
+                                <span class="role-badge voter-badge">Voter</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user['voted'] == 1 %}
+                                <span class="status-badge voted-badge">✓ Voted</span>
+                            {% else %}
+                                <span class="status-badge pending-badge">⏳ Not Voted</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user['voted'] == 1 and user['candidate_name'] %}
+                                <span class="candidate-choice">🗳️ {{ user['candidate_name'] }}</span>
+                            {% else %}
+                                <span class="no-vote">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="user-stats-summary">
+            <div class="summary-item">
+                <span class="summary-label">Total Users:</span>
+                <span class="summary-value">{{ all_users|length }}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Voted:</span>
+                <span class="summary-value voted-color">{{ total_votes }}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Not Voted:</span>
+                <span class="summary-value pending-color">{{ total_users - total_votes }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="admin-actions">
+        <a href="{{ url_for('results') }}" class="btn btn-primary">View Results Chart</a>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to Home</a>
+    </div>
+</div>
+
+<script>
+// Event delegation for edit buttons
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('btn-edit') || e.target.closest('.btn-edit')) {
+        const button = e.target.classList.contains('btn-edit') ? e.target : e.target.closest('.btn-edit');
+        const candidateId = button.getAttribute('data-candidate-id');
+        toggleEdit(candidateId);
+    }
+    
+    if (e.target.classList.contains('cancel-edit') || e.target.closest('.cancel-edit')) {
+        const button = e.target.classList.contains('cancel-edit') ? e.target : e.target.closest('.cancel-edit');
+        const candidateId = button.getAttribute('data-candidate-id');
+        toggleEdit(candidateId);
+    }
+});
+
+// Delete confirmation
+document.querySelectorAll('.delete-form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+        if (!confirm('Are you sure you want to delete this candidate?')) {
+            e.preventDefault();
+        }
+    });
+});
+
+function toggleEdit(candidateId) {
+    const editForm = document.getElementById('edit-form-' + candidateId);
+    if (editForm.style.display === 'none' || editForm.style.display === '') {
+        editForm.style.display = 'block';
+    } else {
+        editForm.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

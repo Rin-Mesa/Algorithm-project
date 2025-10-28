@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Online Voting System{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>Welcome to Online Voting System</h1>
+    <p class="hero-subtitle">Secure, Transparent, and Democratic</p>
+    
+    <div class="features">
+        <div class="feature-card">
+            <div class="feature-icon">🔒</div>
+            <h3>Secure</h3>
+            <p>Your votes are encrypted and protected</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>Transparent</h3>
+            <p>Real-time results and statistics</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">✅</div>
+            <h3>Easy</h3>
+            <p>Simple and intuitive interface</p>
+        </div>
+    </div>
+    
+    {% if not session.get('user_id') %}
+    <div class="cta-buttons">
+        <a href="{{ url_for('register') }}" class="btn btn-primary">Get Started - Register</a>
+        <a href="{{ url_for('login') }}" class="btn btn-secondary">Already have an account? Login</a>
+    </div>
+    {% else %}
+    <div class="cta-buttons">
+        {% if session.get('is_admin') %}
+            <a href="{{ url_for('admin') }}" class="btn btn-primary">Go to Admin Panel</a>
+        {% else %}
+            <a href="{{ url_for('vote') }}" class="btn btn-primary">Cast Your Vote</a>
+        {% endif %}
+        <a href="{{ url_for('results') }}" class="btn btn-secondary">View Results</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
